@@ -24,3 +24,9 @@ jobs:
       run: chmod +x gradlew
     - name: Build with Gradle
       run: ./gradlew build
+    - name: Upload Android Build
+      uses: actions/upload-artifact@v3
+      with:
+        name: app-debug-zipped
+        path: app/build/outputs/apk/debug/app-debug.apk
+    
