@@ -3,17 +3,21 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <Button
-        android:id="@+id/button_creer_fichier"
+    <TextView
+        android:id="@+id/textView"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_centerHorizontal="true"
-        android:text="Créer fichier et charger la page" />
+        android:text="SMS Downloader"
+        android:layout_centerInParent="true"
+        android:textSize="24sp" />
 
-    <WebView
-        android:id="@+id/web_view_home"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_below="@id/button_creer_fichier"/>
+    <Button
+        android:id="@+id/btn_download_sms"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/textView"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="20dp"
+        android:text="Télécharger mes SMS" />
 
 </RelativeLayout>
