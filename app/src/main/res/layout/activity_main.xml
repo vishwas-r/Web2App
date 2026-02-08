@@ -4,10 +4,20 @@
     android:layout_height="match_parent">
 
     <TextView
+        android:id="@+id/textView"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Hello World!"
+        android:text="SMS Downloader"
         android:layout_centerInParent="true"
         android:textSize="24sp" />
+
+    <Button
+        android:id="@+id/btn_download_sms"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/textView"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="20dp"
+        android:text="Télécharger mes SMS" />
 
 </RelativeLayout>
