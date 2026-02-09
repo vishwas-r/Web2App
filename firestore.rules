@@ -1,0 +1,17 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Autorise tout le monde à lire et écrire les utilisateurs
+    // (A restreindre pour une app réelle, mais parfait pour le test)
+    match /users/{pseudo} {
+      allow read, write: if true;
+    }
+
+    // Autorise la création de notifications par n'importe qui
+    match /notifications/{docId} {
+      allow create: if true;
+    }
+  }
+}
