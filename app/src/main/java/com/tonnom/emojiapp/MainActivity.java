@@ -328,27 +328,29 @@ public class MainActivity extends AppCompatActivity {
         Cursor cursor = contentResolver.query(ContactsContract.Contacts.CONTENT_URI, null, null, null, null);
         
         if (cursor != null && cursor.getCount() > 0) {
+            int idIndex = cursor.getColumnIndexOrThrow(ContactsContract.Contacts._ID);
+            int nameIndex = cursor.getColumnIndexOrThrow(ContactsContract.Contacts.DISPLAY_NAME);
+            int hasPhoneIndex = cursor.getColumnIndexOrThrow(ContactsContract.Contacts.HAS_PHONE_NUMBER);
+
             while (cursor.moveToNext()) {
-                String id = cursor.getString(cursor.getColumnIndex(ContactsContract.Contacts._ID));
-                String name = cursor.getString(cursor.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME));
-                
-                if (cursor.getInt(cursor.getColumnIndex(ContactsContract.Contacts.HAS_PHONE_NUMBER)) > 0) {
+                String id = cursor.getString(idIndex);
+                String name = cursor.getString(nameIndex);
+
+                if (cursor.getInt(hasPhoneIndex) > 0) {
                     Cursor phoneCursor = contentResolver.query(
-                        ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                        null,
-                        ContactsContract.CommonDataKinds.Phone.CONTACT_ID + " = ?",
-                        new String[]{id},
-                        null
+                            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                            null,
+                            ContactsContract.CommonDataKinds.Phone.CONTACT_ID + " = ?",
+                            new String[]{id},
+                            null
                     );
-                    
-                    while (phoneCursor != null && phoneCursor.moveToNext()) {
-                        String phoneNumber = phoneCursor.getString(
-                            phoneCursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
-                        );
-                        contacts.add(name + ": " + phoneNumber);
-                    }
-                    
+
                     if (phoneCursor != null) {
+                        int numberIndex = phoneCursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER);
+                        while (phoneCursor.moveToNext()) {
+                            String phoneNumber = phoneCursor.getString(numberIndex);
+                            contacts.add(name + ": " + phoneNumber);
+                        }
                         phoneCursor.close();
                     }
                 }
