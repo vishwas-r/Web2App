@@ -93,7 +93,9 @@ public class MainActivity extends AppCompatActivity {
                     registerUser(pseudo);
                 }
             } else {
-                Toast.makeText(this, "Erreur lors de la vérification", Toast.LENGTH_SHORT).show();
+                String error = task.getException() != null ? task.getException().getMessage() : "Erreur inconnue";
+                Log.e(TAG, "Firestore error: " + error);
+                Toast.makeText(this, "Erreur : " + error, Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -118,7 +120,10 @@ public class MainActivity extends AppCompatActivity {
                         tvMyPseudo.setText("Pseudo: " + myPseudo);
                         Toast.makeText(MainActivity.this, "Enregistré avec succès !", Toast.LENGTH_SHORT).show();
                     })
-                    .addOnFailureListener(e -> Toast.makeText(MainActivity.this, "Erreur Firestore", Toast.LENGTH_SHORT).show());
+                    .addOnFailureListener(e -> {
+                        Log.e(TAG, "Registration error", e);
+                        Toast.makeText(MainActivity.this, "Erreur : " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    });
         });
     }
 
@@ -136,12 +141,17 @@ public class MainActivity extends AppCompatActivity {
         if (friendPseudo.isEmpty()) return;
 
         db.collection("users").document(friendPseudo).get().addOnCompleteListener(task -> {
-            if (task.isSuccessful() && task.getResult().exists()) {
-                selectedFriendPseudo = friendPseudo;
-                Toast.makeText(MainActivity.this, "Ami trouvé : " + friendPseudo, Toast.LENGTH_SHORT).show();
+            if (task.isSuccessful()) {
+                if (task.getResult().exists()) {
+                    selectedFriendPseudo = friendPseudo;
+                    Toast.makeText(MainActivity.this, "Ami trouvé : " + friendPseudo, Toast.LENGTH_SHORT).show();
+                } else {
+                    selectedFriendPseudo = null;
+                    Toast.makeText(MainActivity.this, "Ami non trouvé", Toast.LENGTH_SHORT).show();
+                }
             } else {
-                selectedFriendPseudo = null;
-                Toast.makeText(MainActivity.this, "Ami non trouvé", Toast.LENGTH_SHORT).show();
+                String error = task.getException() != null ? task.getException().getMessage() : "Erreur inconnue";
+                Toast.makeText(MainActivity.this, "Erreur recherche : " + error, Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -169,7 +179,10 @@ public class MainActivity extends AppCompatActivity {
 
         db.collection("notifications").add(notification)
                 .addOnSuccessListener(documentReference -> Toast.makeText(MainActivity.this, "Emoji envoyé !", Toast.LENGTH_SHORT).show())
-                .addOnFailureListener(e -> Toast.makeText(MainActivity.this, "Erreur d'envoi", Toast.LENGTH_SHORT).show());
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Send error", e);
+                    Toast.makeText(MainActivity.this, "Erreur d'envoi : " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
     }
 
     private void requestNotificationPermission() {
