@@ -2,8 +2,11 @@ package com.tonnom.emojiapp;
 
 import android.Manifest;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
+import android.net.NetworkInfo;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
@@ -16,6 +19,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FirebaseFirestoreSettings;
 import com.google.firebase.messaging.FirebaseMessaging;
 
 import java.util.HashMap;
@@ -43,6 +47,10 @@ public class MainActivity extends AppCompatActivity {
         requestNotificationPermission();
 
         db = FirebaseFirestore.getInstance();
+        FirebaseFirestoreSettings settings = new FirebaseFirestoreSettings.Builder()
+                .setPersistenceEnabled(true)
+                .build();
+        db.setFirestoreSettings(settings);
         tvMyPseudo = findViewById(R.id.tvMyPseudo);
         etSearchFriend = findViewById(R.id.etSearchFriend);
         btnSearch = findViewById(R.id.btnSearch);
@@ -82,7 +90,17 @@ public class MainActivity extends AppCompatActivity {
         builder.show();
     }
 
+    private boolean isNetworkAvailable() {
+        ConnectivityManager connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        NetworkInfo activeNetworkInfo = connectivityManager.getActiveNetworkInfo();
+        return activeNetworkInfo != null && activeNetworkInfo.isConnected();
+    }
+
     private void checkPseudoAndRegister(String pseudo) {
+        if (!isNetworkAvailable()) {
+            Toast.makeText(this, "Pas de connexion internet. Vérifiez votre réseau.", Toast.LENGTH_LONG).show();
+            return;
+        }
         db.collection("users").document(pseudo).get().addOnCompleteListener(task -> {
             if (task.isSuccessful()) {
                 DocumentSnapshot document = task.getResult();
@@ -140,6 +158,11 @@ public class MainActivity extends AppCompatActivity {
         String friendPseudo = etSearchFriend.getText().toString().trim();
         if (friendPseudo.isEmpty()) return;
 
+        if (!isNetworkAvailable()) {
+            Toast.makeText(this, "Connexion perdue.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         db.collection("users").document(friendPseudo).get().addOnCompleteListener(task -> {
             if (task.isSuccessful()) {
                 if (task.getResult().exists()) {
@@ -171,6 +194,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void sendEmojiNotification(String emoji) {
+        if (!isNetworkAvailable()) {
+            Toast.makeText(this, "Impossible d'envoyer : pas d'internet.", Toast.LENGTH_SHORT).show();
+            return;
+        }
         Map<String, Object> notification = new HashMap<>();
         notification.put("from_pseudo", myPseudo);
         notification.put("to_pseudo", selectedFriendPseudo);
