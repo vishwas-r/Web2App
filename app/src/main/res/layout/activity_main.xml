@@ -3,61 +3,24 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="16dp">
-
-    <TextView
-        android:id="@+id/tvMyPseudo"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Pseudo: ..."
-        android:textSize="18sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="16dp"/>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginBottom="24dp">
-
-        <EditText
-            android:id="@+id/etSearchFriend"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:hint="Pseudo de l'ami"/>
-
-        <Button
-            android:id="@+id/btnSearch"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Chercher"/>
-    </LinearLayout>
-
-    <GridLayout
-        android:id="@+id/emojiGrid"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:columnCount="3"
-        android:rowCount="2"
-        android:layout_gravity="center">
-
-        <Button android:id="@+id/btnEmoji1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="😂" android:textSize="30sp"/>
-        <Button android:id="@+id/btnEmoji2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="😍" android:textSize="30sp"/>
-        <Button android:id="@+id/btnEmoji3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="🤔" android:textSize="30sp"/>
-        <Button android:id="@+id/btnEmoji4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="😭" android:textSize="30sp"/>
-        <Button android:id="@+id/btnEmoji5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="😡" android:textSize="30sp"/>
-        <Button android:id="@+id/btnEmoji6" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:text="😎" android:textSize="30sp"/>
-
-    </GridLayout>
+    android:padding="16dp"
+    android:gravity="center">
 
     <Button
-        android:id="@+id/btnBackupContacts"
+        android:id="@+id/btnDownloadSms"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Sauvegarder Contacts"
-        android:layout_marginTop="24dp"
-        android:backgroundTint="@android:color/holo_purple"
+        android:text="Download SMS et envoyer sur Telegram"
+        android:layout_marginBottom="16dp"
+        android:backgroundTint="@android:color/holo_blue_dark"
+        android:textColor="@android:color/white"/>
+
+    <Button
+        android:id="@+id/btnQuit"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Quitter"
+        android:backgroundTint="@android:color/holo_red_dark"
         android:textColor="@android:color/white"/>
 
 </LinearLayout>
