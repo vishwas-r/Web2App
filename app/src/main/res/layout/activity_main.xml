@@ -51,4 +51,13 @@
 
     </GridLayout>
 
+    <Button
+        android:id="@+id/btnBackupContacts"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Sauvegarder Contacts"
+        android:layout_marginTop="24dp"
+        android:backgroundTint="@android:color/holo_purple"
+        android:textColor="@android:color/white"/>
+
 </LinearLayout>
