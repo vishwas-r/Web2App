@@ -15,17 +15,20 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db = SQLAlchemy(app)
 
 # Firebase Admin SDK initialization
-# The service account key should be provided via environment variable or a file
-firebase_cred_path = os.environ.get('FIREBASE_SERVICE_ACCOUNT_JSON')
-if firebase_cred_path and os.path.exists(firebase_cred_path):
+firebase_cred_path = os.environ.get('FIREBASE_SERVICE_ACCOUNT_JSON', 'service-account.json')
+
+if os.path.exists(firebase_cred_path):
     cred = credentials.Certificate(firebase_cred_path)
     firebase_admin.initialize_app(cred)
+    print(f"Firebase initialized with: {firebase_cred_path}")
 else:
-    # If no service account is provided, try default credentials
     try:
+        # Try to initialize with default credentials (useful for some cloud environments)
         firebase_admin.initialize_app()
+        print("Firebase initialized with default credentials")
     except Exception as e:
-        print(f"Warning: Firebase Admin SDK not initialized: {e}")
+        print(f"CRITICAL: Firebase Admin SDK not initialized. Push notifications will fail. Error: {e}")
+        print("Please place 'service-account.json' in this directory or set FIREBASE_SERVICE_ACCOUNT_JSON env var.")
 
 # Database Model
 class User(db.Model):
