@@ -8,40 +8,10 @@ import android.content.Intent;
 import android.os.Build;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
-import android.content.SharedPreferences;
-import android.util.Log;
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
-import retrofit2.Retrofit;
-import retrofit2.converter.gson.GsonConverterFactory;
 
 public class MyFirebaseMessagingService extends FirebaseMessagingService {
-
-    private static final String BASE_URL = "https://your-flask-api-url.com/";
-
-    @Override
-    public void onNewToken(@NonNull String token) {
-        SharedPreferences prefs = getSharedPreferences("EmojiAppPrefs", MODE_PRIVATE);
-        String pseudo = prefs.getString("pseudo", null);
-        if (pseudo != null) {
-            Retrofit retrofit = new Retrofit.Builder()
-                    .baseUrl(BASE_URL)
-                    .addConverterFactory(GsonConverterFactory.create())
-                    .build();
-            ApiService apiService = retrofit.create(ApiService.class);
-            apiService.registerUser(new User(pseudo, token)).enqueue(new retrofit2.Callback<Void>() {
-                @Override
-                public void onResponse(retrofit2.Call<Void> call, retrofit2.Response<Void> response) {
-                    Log.d("FCM", "Token updated on server");
-                }
-
-                @Override
-                public void onFailure(retrofit2.Call<Void> call, Throwable t) {
-                    Log.e("FCM", "Failed to update token on server", t);
-                }
-            });
-        }
-    }
 
     @Override
     public void onMessageReceived(@NonNull RemoteMessage remoteMessage) {

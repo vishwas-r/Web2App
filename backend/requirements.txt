@@ -1,4 +1,0 @@
-flask
-flask-sqlalchemy
-firebase-admin
-psycopg2-binary

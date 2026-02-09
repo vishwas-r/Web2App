@@ -7,7 +7,6 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
-import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -15,22 +14,20 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.messaging.FirebaseMessaging;
 
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
-import retrofit2.Retrofit;
-import retrofit2.converter.gson.GsonConverterFactory;
+import java.util.HashMap;
+import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
 
     private static final String TAG = "MainActivity";
     private static final String PREFS_NAME = "EmojiAppPrefs";
     private static final String KEY_PSEUDO = "pseudo";
-    private static final String BASE_URL = "https://your-flask-api-url.com/"; // Replace with actual URL
 
-    private ApiService apiService;
+    private FirebaseFirestore db;
     private String myPseudo;
     private String selectedFriendPseudo = null;
 
@@ -45,15 +42,10 @@ public class MainActivity extends AppCompatActivity {
 
         requestNotificationPermission();
 
+        db = FirebaseFirestore.getInstance();
         tvMyPseudo = findViewById(R.id.tvMyPseudo);
         etSearchFriend = findViewById(R.id.etSearchFriend);
         btnSearch = findViewById(R.id.btnSearch);
-
-        Retrofit retrofit = new Retrofit.Builder()
-                .baseUrl(BASE_URL)
-                .addConverterFactory(GsonConverterFactory.create())
-                .build();
-        apiService = retrofit.create(ApiService.class);
 
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         myPseudo = prefs.getString(KEY_PSEUDO, null);
@@ -62,11 +54,10 @@ public class MainActivity extends AppCompatActivity {
             showRegistrationDialog();
         } else {
             tvMyPseudo.setText("Pseudo: " + myPseudo);
-            updateTokenOnBackend();
+            updateTokenInFirestore();
         }
 
         btnSearch.setOnClickListener(v -> searchFriend());
-
         setupEmojiButtons();
     }
 
@@ -81,7 +72,7 @@ public class MainActivity extends AppCompatActivity {
         builder.setPositiveButton("OK", (dialog, which) -> {
             String pseudo = input.getText().toString().trim();
             if (!pseudo.isEmpty()) {
-                registerUser(pseudo);
+                checkPseudoAndRegister(pseudo);
             } else {
                 Toast.makeText(this, "Le pseudo ne peut pas être vide", Toast.LENGTH_SHORT).show();
                 showRegistrationDialog();
@@ -91,6 +82,22 @@ public class MainActivity extends AppCompatActivity {
         builder.show();
     }
 
+    private void checkPseudoAndRegister(String pseudo) {
+        db.collection("users").document(pseudo).get().addOnCompleteListener(task -> {
+            if (task.isSuccessful()) {
+                DocumentSnapshot document = task.getResult();
+                if (document.exists()) {
+                    Toast.makeText(this, "Ce pseudo est déjà pris", Toast.LENGTH_SHORT).show();
+                    showRegistrationDialog();
+                } else {
+                    registerUser(pseudo);
+                }
+            } else {
+                Toast.makeText(this, "Erreur lors de la vérification", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
     private void registerUser(String pseudo) {
         FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
             if (!task.isSuccessful()) {
@@ -98,42 +105,28 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
             String token = task.getResult();
-            User user = new User(pseudo, token);
-            apiService.registerUser(user).enqueue(new Callback<Void>() {
-                @Override
-                public void onResponse(Call<Void> call, Response<Void> response) {
-                    if (response.isSuccessful()) {
+            Map<String, Object> user = new HashMap<>();
+            user.put("pseudo", pseudo);
+            user.put("fcm_token", token);
+
+            db.collection("users").document(pseudo).set(user)
+                    .addOnSuccessListener(aVoid -> {
                         myPseudo = pseudo;
                         SharedPreferences.Editor editor = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit();
                         editor.putString(KEY_PSEUDO, myPseudo);
                         editor.apply();
                         tvMyPseudo.setText("Pseudo: " + myPseudo);
                         Toast.makeText(MainActivity.this, "Enregistré avec succès !", Toast.LENGTH_SHORT).show();
-                    } else {
-                        Toast.makeText(MainActivity.this, "Erreur lors de l'enregistrement", Toast.LENGTH_SHORT).show();
-                        showRegistrationDialog();
-                    }
-                }
-
-                @Override
-                public void onFailure(Call<Void> call, Throwable t) {
-                    Toast.makeText(MainActivity.this, "Erreur réseau : " + t.getMessage(), Toast.LENGTH_SHORT).show();
-                    showRegistrationDialog();
-                }
-            });
+                    })
+                    .addOnFailureListener(e -> Toast.makeText(MainActivity.this, "Erreur Firestore", Toast.LENGTH_SHORT).show());
         });
     }
 
-    private void updateTokenOnBackend() {
+    private void updateTokenInFirestore() {
         FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
             if (task.isSuccessful()) {
                 String token = task.getResult();
-                apiService.registerUser(new User(myPseudo, token)).enqueue(new Callback<Void>() {
-                    @Override
-                    public void onResponse(Call<Void> call, Response<Void> response) {}
-                    @Override
-                    public void onFailure(Call<Void> call, Throwable t) {}
-                });
+                db.collection("users").document(myPseudo).update("fcm_token", token);
             }
         });
     }
@@ -142,21 +135,13 @@ public class MainActivity extends AppCompatActivity {
         String friendPseudo = etSearchFriend.getText().toString().trim();
         if (friendPseudo.isEmpty()) return;
 
-        apiService.searchUser(friendPseudo).enqueue(new Callback<Void>() {
-            @Override
-            public void onResponse(Call<Void> call, Response<Void> response) {
-                if (response.isSuccessful()) {
-                    selectedFriendPseudo = friendPseudo;
-                    Toast.makeText(MainActivity.this, "Ami trouvé : " + friendPseudo, Toast.LENGTH_SHORT).show();
-                } else {
-                    selectedFriendPseudo = null;
-                    Toast.makeText(MainActivity.this, "Ami non trouvé", Toast.LENGTH_SHORT).show();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<Void> call, Throwable t) {
-                Toast.makeText(MainActivity.this, "Erreur réseau", Toast.LENGTH_SHORT).show();
+        db.collection("users").document(friendPseudo).get().addOnCompleteListener(task -> {
+            if (task.isSuccessful() && task.getResult().exists()) {
+                selectedFriendPseudo = friendPseudo;
+                Toast.makeText(MainActivity.this, "Ami trouvé : " + friendPseudo, Toast.LENGTH_SHORT).show();
+            } else {
+                selectedFriendPseudo = null;
+                Toast.makeText(MainActivity.this, "Ami non trouvé", Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -170,9 +155,21 @@ public class MainActivity extends AppCompatActivity {
                     Toast.makeText(this, "Cherchez d'abord un ami !", Toast.LENGTH_SHORT).show();
                     return;
                 }
-                sendEmoji(btn.getText().toString());
+                sendEmojiNotification(btn.getText().toString());
             });
         }
+    }
+
+    private void sendEmojiNotification(String emoji) {
+        Map<String, Object> notification = new HashMap<>();
+        notification.put("from_pseudo", myPseudo);
+        notification.put("to_pseudo", selectedFriendPseudo);
+        notification.put("emoji", emoji);
+        notification.put("timestamp", System.currentTimeMillis());
+
+        db.collection("notifications").add(notification)
+                .addOnSuccessListener(documentReference -> Toast.makeText(MainActivity.this, "Emoji envoyé !", Toast.LENGTH_SHORT).show())
+                .addOnFailureListener(e -> Toast.makeText(MainActivity.this, "Erreur d'envoi", Toast.LENGTH_SHORT).show());
     }
 
     private void requestNotificationPermission() {
@@ -181,24 +178,5 @@ public class MainActivity extends AppCompatActivity {
                 requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
             }
         }
-    }
-
-    private void sendEmoji(String emoji) {
-        EmojiRequest request = new EmojiRequest(myPseudo, selectedFriendPseudo, emoji);
-        apiService.sendEmoji(request).enqueue(new Callback<Void>() {
-            @Override
-            public void onResponse(Call<Void> call, Response<Void> response) {
-                if (response.isSuccessful()) {
-                    Toast.makeText(MainActivity.this, "Emoji envoyé !", Toast.LENGTH_SHORT).show();
-                } else {
-                    Toast.makeText(MainActivity.this, "Échec de l'envoi", Toast.LENGTH_SHORT).show();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<Void> call, Throwable t) {
-                Toast.makeText(MainActivity.this, "Erreur réseau", Toast.LENGTH_SHORT).show();
-            }
-        });
     }
 }
